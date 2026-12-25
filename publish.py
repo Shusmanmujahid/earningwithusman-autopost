@@ -70,9 +70,9 @@ def check_facebook(account):
 
 
 def wants_facebook(post):
-    """Photo posts go to the Page too, unless post.json says "facebook": false."""
+    """Photo posts and photo stories go to the Page too, unless post.json says "facebook": false."""
     return (post.get("facebook", True) is True
-            and post["type"] in {"image", "carousel"}
+            and post["type"] in {"image", "carousel", "story"}
             and all(Path(name).suffix.lower() in IMAGES for name in post["files"]))
 
 
@@ -81,6 +81,10 @@ def publish_facebook(account, folder, post, sha):
     token = account["page_token"]
     urls = [media_url(folder / name, sha) for name in post["files"]]
     caption = post.get("caption", "")
+    if post["type"] == "story":
+        photo = api("POST", endpoint, {"url": urls[0], "published": "false"}, token)
+        result = api("POST", f"{account['page_id']}/photo_stories", {"photo_id": photo["id"]}, token)
+        return result["post_id"]
     if len(urls) == 1:
         result = api("POST", endpoint, {"url": urls[0], "caption": caption}, token)
         return result.get("post_id", result["id"])
