@@ -13,6 +13,9 @@
   .guide h2 { margin: 0 0 4px; font-size: 1.25rem; }
   .guide p { margin: 0 0 14px; }
   .button { display: inline-block; background: #a9c455; border-radius: 999px; padding: 10px 22px; font-weight: 700; }
+  .search { box-sizing: border-box; width: 100%; font: inherit; color: #12352a; background: #f7f3e9; border: 2px solid #a9c455; border-radius: 999px; padding: 12px 20px; margin-bottom: 20px; }
+  .empty { color: #cfd8cc; text-align: center; }
+  [hidden] { display: none !important; }
   .follow { text-align: center; margin-top: 32px; }
   .follow a { color: #a9c455; font-weight: 700; }
 </style>
@@ -22,14 +25,33 @@
   <h1>Your free guides 🎉</h1>
   <p class="intro">Newest first. Pick one and start small.</p>
 
-  <!-- Add new guides above this line's first card: newest first -->
+  <input class="search" id="search" type="search" placeholder="Search guides" aria-label="Search guides">
+
+  <!-- Add new guides at the top: newest first -->
   <a class="guide" href="resources/template-guide.pdf">
     <h2>Sell a simple template</h2>
     <p>Ideas, a worked example, pricing, where to sell and a 14-day plan.</p>
     <span class="button">Open the guide</span>
   </a>
 
+  <p class="empty" id="empty" hidden>No guide found. Try another word.</p>
+
   <p class="follow">Follow <a href="https://www.instagram.com/earningwithusman/">@earningwithusman</a> for the next one.</p>
 </main>
+<script>
+  const search = document.getElementById("search");
+  const guides = document.querySelectorAll(".guide");
+  const empty = document.getElementById("empty");
+  search.addEventListener("input", () => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    guides.forEach((guide) => {
+      const text = guide.textContent.toLowerCase();
+      guide.hidden = !words.every((word) => text.includes(word));
+      if (!guide.hidden) shown += 1;
+    });
+    empty.hidden = shown > 0;
+  });
+</script>
 </body>
 </html>
