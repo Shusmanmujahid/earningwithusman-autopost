@@ -11,6 +11,9 @@
   "story-five-people": {
     "status": "published",
     "media_id": "18000098121062806",
-    "at": "2026-12-25T23:14:15.165743+00:00"
+    "at": "2026-12-25T23:14:15.165743+00:00",
+    "facebook": {
+      "status": "publishing"
+    }
   }
 }
