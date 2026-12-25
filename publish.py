@@ -25,7 +25,7 @@ IMAGES = {".jpg", ".jpeg"}
 VIDEOS = {".mp4", ".mov"}
 
 
-def api(method, path, params=None):
+def api(method, path, params=None, token=None):
     url = f"{API}/{path}"
     data = None
     if params:
@@ -35,7 +35,7 @@ def api(method, path, params=None):
         else:
             data = encoded.encode()
     request = urllib.request.Request(url, data=data, method=method)
-    request.add_header("Authorization", "Bearer " + os.environ["IG_ACCESS_TOKEN"])
+    request.add_header("Authorization", "Bearer " + (token or os.environ["IG_ACCESS_TOKEN"]))
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             return json.load(response)
@@ -45,17 +45,50 @@ def api(method, path, params=None):
 
 
 def find_account():
-    """Returns the Instagram account id linked to one of the token's Pages."""
-    params = {"fields": "instagram_business_account{id,username}", "limit": 100}
-    pages = api("GET", "me/accounts", params).get("data", [])
-    accounts = [page.get("instagram_business_account") for page in pages]
-    for account in accounts:
+    """Returns the linked Page: its id, Page token and Instagram account id."""
+    fields = "id,name,access_token,instagram_business_account{id,username}"
+    pages = api("GET", "me/accounts", {"fields": fields, "limit": 100}).get("data", [])
+    for page in pages:
+        account = page.get("instagram_business_account")
         if account and account.get("username") == EXPECTED_USERNAME:
-            return account["id"]
-    found = [account.get("username") for account in accounts if account]
+            return {"page_id": page["id"], "page_name": page.get("name"),
+                    "page_token": page.get("access_token"), "ig_id": account["id"]}
+    found = [p["instagram_business_account"].get("username")
+             for p in pages if p.get("instagram_business_account")]
     sys.exit(f"@{EXPECTED_USERNAME} is not reachable with this token. "
              f"Instagram accounts found: {found}. Check the Page and Instagram "
              "assets assigned to the system user.")
+
+
+def check_facebook(account):
+    granted = {item["permission"] for item in api("GET", "me/permissions").get("data", [])
+               if item.get("status") == "granted"}
+    if "pages_manage_posts" not in granted or not account["page_token"]:
+        sys.exit("The token cannot post to the Facebook Page. Generate it again "
+                 "with pages_manage_posts and update IG_ACCESS_TOKEN.")
+    print(f"Facebook Page ready: {account['page_name']}.")
+
+
+def wants_facebook(post):
+    """Photo posts go to the Page too, unless post.json says "facebook": false."""
+    return (post.get("facebook", True) is True
+            and post["type"] in {"image", "carousel"}
+            and all(Path(name).suffix.lower() in IMAGES for name in post["files"]))
+
+
+def publish_facebook(account, folder, post, sha):
+    endpoint = f"{account['page_id']}/photos"
+    token = account["page_token"]
+    urls = [media_url(folder / name, sha) for name in post["files"]]
+    caption = post.get("caption", "")
+    if len(urls) == 1:
+        result = api("POST", endpoint, {"url": urls[0], "caption": caption}, token)
+        return result.get("post_id", result["id"])
+    params = {"message": caption}
+    for index, url in enumerate(urls):
+        photo = api("POST", endpoint, {"url": url, "published": "false"}, token)
+        params[f"attached_media[{index}]"] = json.dumps({"media_fbid": photo["id"]})
+    return api("POST", f"{account['page_id']}/feed", params, token)["id"]
 
 
 def load_json(path, default):
@@ -193,8 +226,9 @@ def main():
               "If it is not there, delete its entry from state.json.")
 
     if dry_run:
-        find_account()
+        account = find_account()
         print(f"Token works: connected to @{EXPECTED_USERNAME}.")
+        check_facebook(account)
 
     item = next_post(state)
     if item is None:
@@ -206,7 +240,8 @@ def main():
         print("Dry run: nothing was sent.")
         return
 
-    user_id = find_account()
+    account = find_account()
+    user_id = account["ig_id"]
 
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     container = create_container(user_id, folder, post, sha)
@@ -220,6 +255,21 @@ def main():
     state[name] = {"status": "published", "media_id": result["id"], "at": now}
     save_state(state, f"Published {name}")
     print(f"Published {name}")
+
+    if not wants_facebook(post):
+        return
+    # Recorded the same way, so the Page never gets the same post twice.
+    state[name]["facebook"] = {"status": "publishing"}
+    save_state(state, f"Publishing {name} to Facebook")
+    try:
+        post_id = publish_facebook(account, folder, post, sha)
+    except (RuntimeError, OSError) as error:
+        state[name]["facebook"] = {"status": "failed", "error": str(error)[:500]}
+        save_state(state, f"Facebook failed for {name}")
+        sys.exit(f"{name} is on Instagram, but Facebook failed: {error}")
+    state[name]["facebook"] = {"status": "published", "post_id": post_id}
+    save_state(state, f"Published {name} to Facebook")
+    print(f"Published {name} to Facebook")
 
 
 if __name__ == "__main__":

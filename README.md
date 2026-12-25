@@ -26,6 +26,8 @@ Public means anyone can see queued posts and captions. Secrets stay private.
 Create an app at developers.facebook.com with the Instagram use case. Under
 Permissions and features, add `instagram_basic`, `instagram_content_publish`,
 `pages_show_list`, `pages_read_engagement` and `business_management`.
+Also add the Page use case (Manage everything on your Page) with
+`pages_manage_posts`.
 
 ### 4. System user token
 In business.facebook.com/settings, under Users, System users:
@@ -55,6 +57,11 @@ Set `"approved": true` when you are happy with it.
 | `story` | 1 JPG or MP4 |
 
 Files must be under 20 MB (images under 8 MB). Times use Pakistan time, +05:00.
+
+## Facebook Page
+Image and photo-carousel posts also go to the Facebook Page. Add
+`"facebook": false` to `post.json` to skip it. Reels and stories go to Instagram
+only. A failed Facebook post is not retried: check the Page and post it by hand.
 
 ## When something fails
 GitHub emails you about failed runs. A failed post is retried next hour. If a log
