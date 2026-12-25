@@ -27,56 +27,78 @@
 
   <input class="search" id="search" type="search" placeholder="Search guides" aria-label="Search guides">
 
-  <!-- Add new guides at the top: newest first -->
-  <a class="guide" href="resources/scam-check.pdf">
+  <!-- Add new guides at the top: each needs data-post="<queue folder name>" and hidden -->
+  <a class="guide" data-post="06-scam-check" href="resources/scam-check.pdf" hidden>
     <h2>Spot a fake earning offer</h2>
     <p>A 10-question scam test, safe replies and what to do if you paid.</p>
     <span class="button">Open the guide</span>
   </a>
-  <a class="guide" href="resources/before-first-stock.pdf">
+  <a class="guide" data-post="05-before-first-stock" href="resources/before-first-stock.pdf" hidden>
     <h2>Before you buy your first share</h2>
     <p>Readiness check, company worksheet, fees to look for and a glossary.</p>
     <span class="button">Open the guide</span>
   </a>
-  <a class="guide" href="resources/youtube-first-videos.pdf">
+  <a class="guide" data-post="04-youtube-first-videos" href="resources/youtube-first-videos.pdf" hidden>
     <h2>Plan your first five YouTube videos</h2>
     <p>Idea worksheet, script template, title patterns and a 5-video plan.</p>
     <span class="button">Open the guide</span>
   </a>
-  <a class="guide" href="resources/maps-profile.pdf">
+  <a class="guide" data-post="03-maps-profile" href="resources/maps-profile.pdf" hidden>
     <h2>Help local shops get found on Maps</h2>
     <p>Profile audit checklist, visit script, monthly package and report.</p>
     <span class="button">Open the guide</span>
   </a>
-  <a class="guide" href="resources/one-recording.pdf">
+  <a class="guide" data-post="02-one-recording" href="resources/one-recording.pdf" hidden>
     <h2>Turn one video into a week of posts</h2>
     <p>A service you can offer: clients, prompts, outreach message and pricing.</p>
     <span class="button">Open the guide</span>
   </a>
-  <a class="guide" href="resources/template-guide.pdf">
+  <a class="guide" data-post="01-template" href="resources/template-guide.pdf" hidden>
     <h2>Sell a simple template</h2>
     <p>Ideas, a worked example, pricing, where to sell and a 14-day plan.</p>
     <span class="button">Open the guide</span>
   </a>
 
-  <p class="empty" id="empty" hidden>No guide found. Try another word.</p>
+  <p class="empty" id="empty">Loading your guides...</p>
 
   <p class="follow">Follow <a href="https://www.instagram.com/earningwithusman/">@earningwithusman</a> for the next one.</p>
 </main>
 <script>
+  // state.json is written by the autoposter, so a guide appears once its post is live.
+  const STATE = "https://raw.githubusercontent.com/Shusmanmujahid/earningwithusman-autopost/main/state.json";
   const search = document.getElementById("search");
-  const guides = document.querySelectorAll(".guide");
+  const guides = Array.from(document.querySelectorAll(".guide"));
   const empty = document.getElementById("empty");
-  search.addEventListener("input", () => {
+  let released = [];
+
+  function show() {
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
     guides.forEach((guide) => {
       const text = guide.textContent.toLowerCase();
-      guide.hidden = !words.every((word) => text.includes(word));
+      guide.hidden = !(released.includes(guide) && words.every((word) => text.includes(word)));
       if (!guide.hidden) shown += 1;
     });
+    empty.textContent = released.length ? "No guide found. Try another word." : "The first guide is on its way.";
     empty.hidden = shown > 0;
-  });
+  }
+
+  fetch(STATE + "?t=" + Date.now(), { cache: "no-store" })
+    .then((response) => {
+      if (!response.ok) throw new Error(response.status);
+      return response.json();
+    })
+    .then((state) => {
+      const live = (guide) => state[guide.dataset.post];
+      released = guides.filter((guide) => live(guide) && live(guide).status === "published");
+      released.sort((a, b) => live(b).at.localeCompare(live(a).at));
+      released.forEach((guide) => empty.before(guide));
+      search.addEventListener("input", show);
+      show();
+    })
+    .catch(() => {
+      empty.textContent = "Couldn't load the guides. Please refresh the page.";
+    });
 </script>
 </body>
 </html>
