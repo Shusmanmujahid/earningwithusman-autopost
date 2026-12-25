@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 QUEUE = ROOT / "queue"
 STATE = ROOT / "state.json"
-API = "https://graph.instagram.com/v25.0"
+API = "https://graph.facebook.com/v25.0"
 EXPECTED_USERNAME = "earningwithusman"
 MAX_BYTES = 20 * 1024 * 1024  # jsDelivr file limit
 MAX_IMAGE_BYTES = 8 * 1024 * 1024  # Instagram image limit
@@ -42,6 +42,20 @@ def api(method, path, params=None):
     except urllib.error.HTTPError as error:
         body = error.read().decode(errors="replace")
         raise RuntimeError(f"Instagram API {error.code} on {path}: {body}") from None
+
+
+def find_account():
+    """Returns the Instagram account id linked to one of the token's Pages."""
+    params = {"fields": "instagram_business_account{id,username}", "limit": 100}
+    pages = api("GET", "me/accounts", params).get("data", [])
+    accounts = [page.get("instagram_business_account") for page in pages]
+    for account in accounts:
+        if account and account.get("username") == EXPECTED_USERNAME:
+            return account["id"]
+    found = [account.get("username") for account in accounts if account]
+    sys.exit(f"@{EXPECTED_USERNAME} is not reachable with this token. "
+             f"Instagram accounts found: {found}. Check the Page and Instagram "
+             "assets assigned to the system user.")
 
 
 def load_json(path, default):
@@ -178,6 +192,10 @@ def main():
         print(f"::warning::{name} may or may not be live. Check Instagram. "
               "If it is not there, delete its entry from state.json.")
 
+    if dry_run:
+        find_account()
+        print(f"Token works: connected to @{EXPECTED_USERNAME}.")
+
     item = next_post(state)
     if item is None:
         print("Nothing is due.")
@@ -188,19 +206,17 @@ def main():
         print("Dry run: nothing was sent.")
         return
 
-    me = api("GET", "me", {"fields": "user_id,username"})
-    if me.get("username") != EXPECTED_USERNAME:
-        sys.exit(f"Token belongs to @{me.get('username')}, not @{EXPECTED_USERNAME}")
+    user_id = find_account()
 
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    container = create_container(me["user_id"], folder, post, sha)
+    container = create_container(user_id, folder, post, sha)
 
     # Record the attempt first: if the run dies here, we never post twice.
     now = datetime.now(timezone.utc).isoformat()
     state[name] = {"status": "publishing", "at": now}
     save_state(state, f"Publishing {name}")
 
-    result = api("POST", f"{me['user_id']}/media_publish", {"creation_id": container})
+    result = api("POST", f"{user_id}/media_publish", {"creation_id": container})
     state[name] = {"status": "published", "media_id": result["id"], "at": now}
     save_state(state, f"Published {name}")
     print(f"Published {name}")

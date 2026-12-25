@@ -23,33 +23,25 @@ inside the unzipped folder:
 Public means anyone can see queued posts and captions. Secrets stay private.
 
 ### 3. Meta app
-1. Go to developers.facebook.com, then My Apps, then Create App.
-2. Choose the Instagram use case (manage messaging and content).
-3. Open "API setup with Instagram login" and allow
-   `instagram_business_basic` and `instagram_business_content_publish`.
-4. Add @earningwithusman as an Instagram tester if asked, and accept the invite.
-5. Click "Generate token" next to the account and copy it.
+Create an app at developers.facebook.com with the Instagram use case. Under
+Permissions and features, add `instagram_basic`, `instagram_content_publish`,
+`pages_show_list`, `pages_read_engagement` and `business_management`.
 
-Meta changes these screens often, so labels may differ slightly.
+### 4. System user token
+In business.facebook.com/settings, under Users, System users:
+1. Add an admin system user.
+2. Assign it the app, the Facebook Page and the Instagram account.
+3. Generate a token for the app with expiry **Never** and the same permissions.
 
-### 4. GitHub token (lets the job renew the Instagram token)
-GitHub, Settings, Developer settings, Fine-grained tokens. Give it access to
-this repo only, with **Secrets: Read and write**. Note its expiry date.
+The Page and the Instagram account must be linked to each other.
 
-### 5. Secrets
-Repo, Settings, Secrets and variables, Actions. Add:
-
-| Name | Value |
-|---|---|
-| `IG_ACCESS_TOKEN` | the Instagram token from step 3 |
-| `GH_PAT` | the GitHub token from step 4 |
-
-Never paste either token into a chat or commit it.
+### 5. Secret
+Repo, Settings, Secrets and variables, Actions. Add `IG_ACCESS_TOKEN` with the
+token from step 4. Never paste it into a chat or commit it.
 
 ### 6. Test
-Actions tab, "Renew Instagram token", Run workflow (works once the Instagram
-token is at least 24 hours old). Then "Publish to Instagram", Run workflow with
-dry run ticked.
+Actions tab, "Publish to Instagram", Run workflow with dry run ticked. It checks
+the token and the account, and posts nothing.
 
 ## Adding a post
 Create `queue/<name>/` with the media and a `post.json` (see `examples/`).
