@@ -63,7 +63,8 @@
     }
   },
   "05-before-first-stock": {
-    "status": "publishing",
+    "status": "published",
+    "media_id": "18152497474569147",
     "at": "2026-12-26T11:15:29.720933+00:00"
   }
 }
