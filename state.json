@@ -18,7 +18,8 @@
     }
   },
   "02-one-recording": {
-    "status": "publishing",
+    "status": "published",
+    "media_id": "17915693436603093",
     "at": "2026-12-26T02:23:01.673837+00:00"
   }
 }
