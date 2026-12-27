@@ -83,6 +83,9 @@
   "ai-video-story-1": {
     "status": "published",
     "media_id": "18142225063655415",
-    "at": "2026-12-27T08:03:16.541936+00:00"
+    "at": "2026-12-27T08:03:16.541936+00:00",
+    "facebook": {
+      "status": "publishing"
+    }
   }
 }
