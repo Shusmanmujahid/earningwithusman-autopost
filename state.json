@@ -110,6 +110,9 @@
   "ai-video-part-2": {
     "status": "published",
     "media_id": "17914371093395585",
-    "at": "2026-12-28T14:03:58.063680+00:00"
+    "at": "2026-12-28T14:03:58.063680+00:00",
+    "facebook": {
+      "status": "publishing"
+    }
   }
 }
