@@ -139,7 +139,8 @@
     "media_id": "17923822773503239",
     "at": "2026-12-30T08:03:07.172417+00:00",
     "facebook": {
-      "status": "publishing"
+      "status": "published",
+      "post_id": "1656438479589174"
     }
   }
 }
