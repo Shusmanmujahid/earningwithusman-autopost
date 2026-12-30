@@ -146,6 +146,9 @@
   "ai-video-part-4": {
     "status": "published",
     "media_id": "18445390189197774",
-    "at": "2026-12-30T14:03:42.080267+00:00"
+    "at": "2026-12-30T14:03:42.080267+00:00",
+    "facebook": {
+      "status": "publishing"
+    }
   }
 }
